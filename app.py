@@ -71,6 +71,8 @@ with st.sidebar:
     else:
         groq_key = default_key
 
+    top_k = st.slider("Chunks to retrieve (k)", min_value=2, max_value=12, value=8, step=1)
+
     st.caption("Powered by LangChain, FAISS, MiniLM, and Ollama (`qwen2.5:3b`) / Groq (`openai/gpt-oss-120b`)")
 
 
@@ -97,8 +99,6 @@ with tab1:
         with st.spinner("Searching document and generating answer..."):
             vector_store = init_vector_store()
             llm = load_llm(backend, groq_key)
-            with st.sidebar: ...
-            top_k = st.slider("Chunks to retrieve (k)", min_value=2, max_value=12, value=8, step=1)
             result = answer_question(question.strip(), vector_store, llm, k=top_k)
 
         answer = result["answer"]
@@ -199,97 +199,4 @@ with tab3:
             norm_weights = {k: v / total_w for k, v in raw_weights.items()}
 
             # Show effective normalized weights
-            st.caption(
-                "Effective weights: "
-                f"**Engg Score** `{norm_weights['f1_engg_score']*100:.1f}%` · "
-                f"**Univ Standing** `{norm_weights['f2_univ_score']*100:.1f}%` · "
-                f"**Engg Rank** `{norm_weights['f3_rank_score']*100:.1f}%` · "
-                f"**YoY Momentum** `{norm_weights['f4_momentum_score']*100:.1f}%`"
-            )
-
-            # Recompute live composite score & rank
-            live_df = base_df.copy()
-            live_df["live_score"] = sum(
-                live_df[col] * w for col, w in norm_weights.items()
-            ).round(2)
-            live_df = live_df.sort_values("live_score", ascending=False).reset_index(drop=True)
-            live_df["live_rank"] = live_df.index + 1
-
-            # Track movement vs default ranking (40/25/20/15)
-            if "final_rank" in live_df.columns:
-                live_df["rank_change"] = live_df["final_rank"] - live_df["live_rank"]
-            else:
-                live_df["rank_change"] = 0
-
-            # Live KPI highlight for Top #1 and Biggest Mover
-            top1 = live_df.iloc[0]
-            mover = live_df.sort_values("rank_change", ascending=False).iloc[0]
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Current #1 University", top1["university"], f"{top1['live_score']:.2f} / 100")
-            m2.metric(
-                "Biggest Climber vs Default",
-                mover["university"] if mover["rank_change"] > 0 else "No Change",
-                f"+{int(mover['rank_change'])} ranks" if mover["rank_change"] > 0 else "0",
-            )
-            m3.metric("Total Slider Sum", f"{total_w}%", "Auto-normalized" if total_w != 100 else "Exact 100%")
-
-            # Live Charts
-            c1, c2 = st.columns(2)
-
-            with c1:
-                top10 = live_df.head(10).sort_values("live_score", ascending=True)
-                fig1, ax1 = plt.subplots(figsize=(7.5, 4.5))
-                bars = ax1.barh(top10["university"].str.slice(0, 32), top10["live_score"], color="#2b6cb0")
-                for bar in bars:
-                    width = bar.get_width()
-                    ax1.text(width + 1, bar.get_y() + bar.get_height() / 2, f"{width:.2f}", va="center", fontsize=8)
-                ax1.set_xlim(0, 100)
-                ax1.set_xlabel("Composite Score (out of 100)")
-                ax1.set_title("Top 10 Universities (Live)", fontsize=11, fontweight="bold")
-                ax1.grid(axis="x", linestyle="--", alpha=0.5)
-                plt.tight_layout()
-                st.pyplot(fig1)
-                plt.close(fig1)
-
-            with c2:
-                top5 = live_df.head(5).copy()
-                contrib = pd.DataFrame(
-                    {
-                        f"{feature_cols[col]} ({norm_weights[col]*100:.0f}%)": (top5[col] * w).values
-                        for col, w in norm_weights.items()
-                    },
-                    index=top5["university"].str.slice(0, 30),
-                )
-                fig2, ax2 = plt.subplots(figsize=(8.0, 4.5))
-                contrib.plot(kind="barh", stacked=True, ax=ax2, colormap="tab20c")
-                ax2.invert_yaxis()
-                ax2.set_xlim(0, 100)
-                ax2.set_xlabel("Weighted Points (out of 100)")
-                ax2.set_title("Top 5 Weighted Score Breakdown (Live)", fontsize=11, fontweight="bold")
-                ax2.legend(bbox_to_anchor=(1.02, 1), loc="upper left", fontsize=8)
-                ax2.grid(axis="x", linestyle="--", alpha=0.5)
-                plt.tight_layout()
-                st.pyplot(fig2)
-                plt.close(fig2)
-
-            # Live ranked table
-            st.markdown("#### Full Ranked Table (Live)")
-            display_cols = [
-                c for c in [
-                    "live_rank", "rank_change", "university", "city",
-                    "live_score", "nirf_engg_rank_2025", "nirf_engg_score_2025",
-                    "nirf_univ_rank_2025", "yoy_delta",
-                ]
-                if c in live_df.columns
-            ]
-
-            if st.checkbox("Show normalized scoring features (f1–f4) & default score"):
-                display_cols += [
-                    c for c in [
-                        "composite_score", "f1_engg_score", "f2_univ_score",
-                        "f3_rank_score", "f4_momentum_score",
-                    ]
-                    if c in live_df.columns
-                ]
-
-            st.dataframe(live_df[display_cols], use_container_width=True, hide_index=True)
+            st.caption

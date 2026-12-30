@@ -49,6 +49,7 @@ def load_llm(backend: str, groq_key: str):
             temperature=0.0,
             groq_api_key=groq_key,
         )
+    return get_llm(temperature=0.0)
 
 
 # -------------------- SIDEBAR: BACKEND SWITCH --------------------
@@ -74,7 +75,7 @@ with st.sidebar:
 
 
 st.title("🎓 CampusAI — Local RAG & University Ranking Platform")
-st.caption("Powered by LangChain, FAISS, MiniLM, and Ollama (`qwen2.5:3b`) / Groq (`qwen/qwen3-32b`)")
+st.caption("Powered by LangChain, FAISS, MiniLM, and Ollama (`qwen2.5:3b`) / Groq (`openai/gpt-oss-120b`)")
 
 tab1, tab2, tab3 = st.tabs([
     "💬 RAG Chatbot (Part A)",

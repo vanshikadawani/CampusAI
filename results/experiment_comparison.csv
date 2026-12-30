@@ -1,0 +1,3 @@
+experiment,chunk_size,total_chunks,avg_response_time_sec,avg_ram_mb,citation_hit_rate_pct,unanswerable_refusal_pct
+Experiment A (Before),500,730,0.98,676.87,85.0,100.0
+Experiment B (After),1000,367,0.77,697.32,80.0,100.0

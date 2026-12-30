@@ -1,0 +1,26 @@
+id,type,question,expected_answer,expected_page
+1,Easy,How many total credits are proposed for the four-year B.Tech in AI and Data Science program?,163 credits,15
+2,Easy,How is 1 credit defined in terms of lecture tutorial and practical hours per week?,"1 Hr Lecture = 1 Credit, 1 Hr Tutorial = 1 Credit, 1 Hr Practical = 0.5 Credit, 2 Hrs Practical = 1 Credit",15
+3,Easy,How many credits are allocated to Humanities and Social Science Courses?,15 credits,15
+4,Easy,How many credits are allocated to Program Core Courses in the overall structure table?,54 credits,15
+5,Easy,What is the duration of the mandatory Student Induction Program?,Three weeks,20
+6,Easy,What is the internal assessment and end semester exam weightage for Theory courses?,40% internal assessment and 60% end semester exam,21
+7,Easy,What is the minimum percentage a student must obtain individually in internal assessment and end semester exams to pass?,40%,21
+8,Easy,Which grade is assigned for marks in the range of 91-100?,AA/A+,21
+9,Easy,How many total credits are listed for Semester VI?,17 credits,27
+10,Easy,How many credits is the Project-II course (EEC402) in Semester VIII?,7 credits (summary table) / 7.5 credits (syllabus),19
+11,Hard,Compare the assessment weightage between Theory courses and Practical courses.,Theory: 40% internal and 60% end semester exam. Practical: 60% internal and 40% end semester exam.,21
+12,Hard,What are the mandatory industrial visit workshop and expert lecture requirements every semester or year?,"One industrial visit every semester, a one-week winter workshop after the fifth semester, and at least one industry expert lecture per semester.",20
+13,Hard,Explain the three-digit course level coding scheme used in the curriculum.,"Odd numbers are for odd semesters and even numbers for even semesters. The hundreds digit represents the year (101/102 first year, 201/202 second year, 301/302 third year).",16
+14,Hard,Which Audit Courses are listed in the curriculum and how many credits do they carry?,"AU101 Sports and Yoga (Sem I), AU202 Environmental Science (Sem IV), and AU301 Indian Constitution (Sem V), carrying 0 credits each.",20
+15,Hard,List all five courses under Project Work Seminar and Internship (EEC) with their semesters and credits.,"EEC202 Independent Project (Sem III, 1.5), EEC301 Summer Internship-I (Sem V, 1.5), EEC401 Project-I (Sem VII, 3), EEC403 Summer Internship-II (Sem VII, 3), EEC402 Project-II (Sem VIII, 7).",19
+16,Hard,Compare the total credits allocated to Semester III and Semester VI.,Semester III has 27.5 credits while Semester VI has 17 credits.,25
+17,Hard,What are the nine suggested modules in the 3-week Student Induction Program (SIP)?,"UHV-I (22 hrs), Physical Health (51 hrs), Dept Familiarization (6 hrs), Local Area Visit (10 hrs), Lectures by Eminent People (6 hrs), Proficiency Modules (6 hrs), Literature (30 hrs), Creative Practices (49 hrs), Extra Curricular (6 hrs).",150
+18,Hard,What is the difference between FF/F grade and FR grade in the grading scheme?,FF/F is fail due to marks below the cutoff (<40). FR is fail due to shortage of attendance requiring repeating the course.,21
+19,Hard,Which professional electives are specifically mentioned as required options for Semester VII?,"Professional Elective-III must be from Computer Vision & Image Processing/NLP/Speech Processing; Professional Elective-IV must be from GA/HMM/ANN/SVM.",27
+20,Hard,What are the three cells or units under the Student Activity Cell (SAC)?,"Fostering Unit, SIP Cell, and UHV Cell.",153
+21,Unanswerable,What are the annual hostel and mess fees for B.Tech AI and DS students?,I cannot find this information in the provided document.,-
+22,Unanswerable,What was the highest placement package offered to AI and DS graduates in 2026?,I cannot find this information in the provided document.,-
+23,Unanswerable,How many total seats are reserved for lateral entry admissions in the second year?,I cannot find this information in the provided document.,-
+24,Unanswerable,What is the late fee fine for submitting an exam re-evaluation form?,I cannot find this information in the provided document.,-
+25,Unanswerable,Who is the current Vice Chancellor or Head of Department for AI and DS?,I cannot find this information in the provided document.,-

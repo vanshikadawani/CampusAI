@@ -1,0 +1,26 @@
+final_rank,university,city,nirf_engg_rank_2025,nirf_engg_score_2025,nirf_univ_rank_2025,yoy_delta,f1_engg_score,f2_univ_score,f3_rank_score,f4_momentum_score,composite_score,source_url
+1,BITS Pilani,Pilani,11,67.02,7.0,3.979999999999997,67.02,94.0,90,99.44,83.22,https://www.nirfindia.org/Rankings/2025/EngineeringRanking.html
+2,SRMIST,Chennai,14,65.83,11.0,0.4200000000000017,65.83,90.0,87,33.4,71.24,https://www.nirfindia.org/Rankings/2025/EngineeringRanking.html
+3,Amrita Vishwa Vidyapeetham,Coimbatore,23,62.46,8.0,1.1700000000000017,62.46,93.0,78,47.31,70.93,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+4,Siksha 'O' Anusandhan (SOA),Bhubaneswar,22,62.58,15.0,1.6099999999999994,62.58,86.0,79,55.47,70.65,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+5,Saveetha Institute of Medical & Technical Sciences,Chennai,45,56.55,13.0,3.6999999999999957,56.55,88.0,56,94.25,69.96,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+6,VIT Vellore,Vellore,16,65.25,14.0,-0.9699999999999989,65.25,87.0,85,7.61,65.99,https://www.nirfindia.org/Rankings/2025/EngineeringRanking.html
+7,Chandigarh University,Mohali,31,60.46,19.0,0.6400000000000006,60.46,82.0,70,37.48,64.31,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+8,KIIT,Bhubaneswar,36,58.79,17.0,0.7899999999999991,58.79,84.0,65,40.26,63.56,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+9,Thapar Institute of Engineering & Technology,Patiala,29,60.97,26.0,0.6199999999999974,60.97,75.0,72,37.11,63.1,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+10,KL University (KLEF),Vaddeswaram,35,58.95,26.0,0.7100000000000009,58.95,75.0,66,38.78,61.35,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+11,Lovely Professional University (LPU),Phagwara,48,55.99,31.0,1.8300000000000054,55.99,70.0,53,59.55,59.43,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+12,Symbiosis International,Pune,46,56.22,24.0,,56.22,77.0,55,43.51,59.26,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+13,Manipal Academy of Higher Education (MIT Manipal),Manipal,59,52.55,3.0,0.4299999999999997,52.55,98.0,42,33.58,58.96,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+14,Amity University,Gautam Budh Nagar,37,58.53,22.0,-1.3799999999999955,58.53,79.0,64,0.0,55.96,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+15,Graphic Era University,Dehradun,52,55.26,48.0,2.299999999999997,55.26,53.0,49,68.27,55.39,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+16,UPES,Dehradun,43,56.99,45.0,0.3400000000000034,56.99,56.0,58,31.91,53.18,https://university.careers360.com/articles/nirf-ranking-top-private-universities-in-india
+17,Kalasalingam Academy of Research & Education,Krishnan Koil,33,59.03,,0.8299999999999983,59.03,0.0,68,41.0,43.36,https://www.shiksha.com/engineering/articles/nirf-private-engineering-colleges-rankings-2026-blogId-241643
+18,Manipal University Jaipur,Jaipur,58,52.69,,2.4499999999999957,52.69,0.0,43,71.06,40.34,https://www.shiksha.com/engineering/articles/nirf-private-engineering-colleges-rankings-2026-blogId-241643
+19,Christ University,Bengaluru,76,49.03,,4.009999999999998,49.03,0.0,25,100.0,39.61,https://www.shiksha.com/engineering/articles/nirf-private-engineering-colleges-rankings-2026-blogId-241643
+20,SASTRA Deemed University,Thanjavur,40,58.02,,0.05000000000000426,58.02,0.0,61,26.53,39.39,https://www.shiksha.com/engineering/articles/nirf-private-engineering-colleges-rankings-2026-blogId-241643
+21,BIT Mesra,Ranchi,51,55.28,,1.1000000000000014,55.28,0.0,50,46.01,39.01,https://www.shiksha.com/engineering/articles/nirf-private-engineering-colleges-rankings-2026-blogId-241643
+22,Banasthali Vidyapith,Banasthali,71,50.38,,2.520000000000003,50.38,0.0,30,72.36,37.01,https://www.shiksha.com/engineering/articles/nirf-private-engineering-colleges-rankings-2026-blogId-241643
+23,Jain University,Bengaluru,84,48.01,,3.3999999999999986,48.01,0.0,17,88.68,35.91,https://www.shiksha.com/engineering/articles/nirf-private-engineering-colleges-rankings-2026-blogId-241643
+24,Vignan's Foundation (VFSTR),Guntur,80,48.27,,2.8400000000000034,48.27,0.0,21,78.29,35.25,https://www.shiksha.com/engineering/articles/nirf-private-engineering-colleges-rankings-2026-blogId-241643
+25,Sathyabama Institute of Science & Technology,Chennai,67,50.64,,0.5900000000000034,50.64,0.0,34,36.55,32.54,https://www.shiksha.com/engineering/articles/nirf-private-engineering-colleges-rankings-2026-blogId-241643

@@ -97,7 +97,9 @@ with tab1:
         with st.spinner("Searching document and generating answer..."):
             vector_store = init_vector_store()
             llm = load_llm(backend, groq_key)
-            result = answer_question(question.strip(), vector_store, llm, k=4)
+            with st.sidebar: ...
+            top_k = st.slider("Chunks to retrieve (k)", min_value=2, max_value=12, value=8, step=1)
+            result = answer_question(question.strip(), vector_store, llm, k=top_k)
 
         answer = result["answer"]
         refused = "cannot find this information" in answer.lower()

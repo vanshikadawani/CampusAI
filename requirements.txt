@@ -1,0 +1,12 @@
+streamlit
+pandas
+matplotlib
+seaborn
+langchain
+langchain-community
+langchain-huggingface
+langchain-ollama
+langchain-groq
+faiss-cpu
+sentence-transformers
+pymupdf

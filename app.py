@@ -2,6 +2,7 @@ import os
 import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
+from langchain_groq import ChatGroq
 
 from rag_pipeline import (
     load_and_split_pdf,
@@ -14,23 +15,66 @@ from rag_pipeline import (
 st.set_page_config(page_title="CampusAI Platform", page_icon="🎓", layout="wide")
 
 
+def get_groq_api_key():
+    """Read Groq API key from Streamlit secrets (Cloud) or env var (Local)."""
+    try:
+        if "GROQ_API_KEY" in st.secrets:
+            return st.secrets["GROQ_API_KEY"]
+    except Exception:
+        pass
+    return os.getenv("GROQ_API_KEY", "")
+
+
 @st.cache_resource
-def init_rag():
-    """Load embeddings, FAISS index, and local Ollama LLM once."""
+def init_vector_store():
+    """Load embeddings and FAISS index once (builds automatically on Cloud)."""
     embeddings = get_embedding_model()
     _, chunks = load_and_split_pdf(chunk_size=1000, chunk_overlap=100)
-    vector_store = build_or_load_vector_store(
+    return build_or_load_vector_store(
         chunks=chunks,
         index_dir="vector_index_exp_b",
         embeddings=embeddings,
         force_rebuild=False,
     )
-    llm = get_llm(temperature=0.0)
-    return vector_store, llm
+
+
+def load_llm(backend: str, groq_key: str):
+    """Return either Cloud Groq LLM or Local Ollama LLM."""
+    if backend == "Cloud (Groq — openai/gpt-oss-120b)":
+        if not groq_key:
+            st.error("Add `GROQ_API_KEY` in Streamlit Secrets (or sidebar) to use Cloud mode.")
+            st.stop()
+        return ChatGroq(
+            model="openai/gpt-oss-120b",
+            temperature=0.0,
+            groq_api_key=groq_key,
+        )
+
+
+# -------------------- SIDEBAR: BACKEND SWITCH --------------------
+with st.sidebar:
+    st.header("⚙️ LLM Backend")
+    default_key = get_groq_api_key()
+    default_index = 0 if default_key else 1
+    backend = st.radio(
+        "Select inference mode:",
+        [
+            "Cloud (Groq — openai/gpt-oss-120b)",
+            "Local (Ollama — qwen2.5:3b)",
+        ],
+        index=default_index,
+    )
+
+    if "Groq" in backend and not default_key:
+        groq_key = st.text_input("Groq API Key", type="password")
+    else:
+        groq_key = default_key
+
+    st.caption("Powered by LangChain, FAISS, MiniLM, and Ollama (`qwen2.5:3b`) / Groq (`openai/gpt-oss-120b`)")
 
 
 st.title("🎓 CampusAI — Local RAG & University Ranking Platform")
-st.caption("Powered by LangChain, FAISS, MiniLM, and local Ollama (qwen2.5:3b)")
+st.caption("Powered by LangChain, FAISS, MiniLM, and Ollama (`qwen2.5:3b`) / Groq (`qwen/qwen3-32b`)")
 
 tab1, tab2, tab3 = st.tabs([
     "💬 RAG Chatbot (Part A)",
@@ -41,7 +85,7 @@ tab1, tab2, tab3 = st.tabs([
 # -------------------- TAB 1: RAG CHATBOT --------------------
 with tab1:
     st.subheader("Ask Questions from the AICTE Curriculum PDF")
-    st.write("All answers are generated locally from the document with verified page citations.")
+    st.write("All answers are generated from the document with verified page citations.")
 
     question = st.text_input(
         "Enter your question:",
@@ -50,7 +94,8 @@ with tab1:
 
     if st.button("Get Answer", type="primary") and question.strip():
         with st.spinner("Searching document and generating answer..."):
-            vector_store, llm = init_rag()
+            vector_store = init_vector_store()
+            llm = load_llm(backend, groq_key)
             result = answer_question(question.strip(), vector_store, llm, k=4)
 
         answer = result["answer"]

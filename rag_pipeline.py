@@ -5,6 +5,8 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
+import re
+from rank_bm25 import BM25Okapi
 
 PDF_PATH = "data/document.pdf"
 INDEX_DIR = "vector_index"
@@ -85,7 +87,85 @@ def build_or_load_vector_store(
     vector_store.save_local(index_dir)
     return vector_store
 
+STOPWORDS = {
+    "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+    "in", "on", "at", "to", "for", "of", "with", "by", "from", "as", "into",
+    "about", "between", "through", "during", "before", "after", "above", "below",
+    "and", "or", "but", "if", "then", "so", "than", "that", "this", "these", "those",
+    "it", "its", "their", "there", "here", "what", "which", "who", "whom", "whose",
+    "where", "when", "why", "how", "all", "any", "each", "every", "both", "few",
+    "more", "most", "other", "some", "such", "no", "nor", "not", "only", "own",
+    "same", "too", "very", "can", "will", "just", "should", "now", "do", "does",
+    "did", "have", "has", "had", "may", "might", "must", "shall", "would", "could",
+    "list", "give", "tell", "show", "find", "name", "describe", "explain", "mention",
+    "me", "my", "we", "our", "you", "your",
+}
 
+
+def _tokenize(text: str):
+    """Lowercase alphanumeric tokenizer with stopword filtering and light plural normalization."""
+    tokens = []
+    for tok in re.findall(r"[a-z0-9]+", text.lower()):
+        if tok in STOPWORDS:
+            continue
+        if len(tok) > 4 and tok.endswith("s") and not tok.endswith(("ss", "us", "is", "cs")):
+            tok = tok[:-1]
+        tokens.append(tok)
+    return tokens
+
+
+def build_bm25_index(chunks):
+    """Build an in-memory BM25 keyword index from LangChain Document chunks."""
+    corpus = [_tokenize(doc.page_content) for doc in chunks]
+    return BM25Okapi(corpus)
+
+
+def hybrid_search(
+    query: str,
+    vector_store,
+    bm25,
+    chunks,
+    k: int = 8,
+    rrf_k: int = 20,
+    bm25_weight: float = 2.0,
+    faiss_weight: float = 0.5,
+    phrase_boost: float = 3.0,
+):
+    """Combine FAISS dense search and BM25 keyword search using weighted Reciprocal Rank Fusion (RRF)."""
+    fetch_n = max(k * 2, 16)
+
+    faiss_hits = vector_store.similarity_search_with_score(query, k=fetch_n)
+    q_tokens = _tokenize(query)
+    bm25_scores = list(bm25.get_scores(q_tokens))
+
+    # Boost chunks containing exact adjacent query-token bigrams (e.g. "semester iv")
+    if phrase_boost > 0 and len(q_tokens) >= 2:
+        bigrams = [f"{q_tokens[i]} {q_tokens[i + 1]}" for i in range(len(q_tokens) - 1)]
+        for i, doc in enumerate(chunks):
+            doc_str = " ".join(_tokenize(doc.page_content))
+            hits = sum(1 for bg in bigrams if bg in doc_str)
+            if hits:
+                bm25_scores[i] += phrase_boost * hits
+
+    bm25_top_idx = sorted(range(len(bm25_scores)), key=lambda i: bm25_scores[i], reverse=True)[:fetch_n]
+
+    doc_map = {}
+    rrf_scores = {}
+
+    for rank, (doc, _) in enumerate(faiss_hits, start=1):
+        key = (doc.metadata.get("page"), doc.page_content[:200])
+        doc_map[key] = doc
+        rrf_scores[key] = rrf_scores.get(key, 0.0) + faiss_weight / (rrf_k + rank)
+
+    for rank, idx in enumerate(bm25_top_idx, start=1):
+        doc = chunks[idx]
+        key = (doc.metadata.get("page"), doc.page_content[:200])
+        doc_map[key] = doc
+        rrf_scores[key] = rrf_scores.get(key, 0.0) + bm25_weight / (rrf_k + rank)
+
+    ranked_keys = sorted(rrf_scores, key=lambda x: rrf_scores[x], reverse=True)[:k]
+    return [(doc_map[key], rrf_scores[key]) for key in ranked_keys]
+    
 def get_llm(model_name=LLM_MODEL, temperature=0.0):
     """Connect to the local Qwen model served by Ollama."""
     return ChatOllama(
@@ -94,29 +174,32 @@ def get_llm(model_name=LLM_MODEL, temperature=0.0):
     )
 
 
-def answer_question(question, vector_store, llm, k=4):
-    """Retrieve relevant chunks, generate a grounded answer, and return citations."""
-    # 1. Semantic search in FAISS
-    results = vector_store.similarity_search_with_score(question, k=k)
+def answer_question(question, vector_store, llm, k=4, bm25=None, chunks=None):
+    """Retrieve relevant chunks (Hybrid BM25+FAISS or FAISS-only), generate a grounded answer, and return citations."""
+    # 1. Retrieve chunks (Hybrid RRF if bm25 & chunks are provided, else FAISS-only)
+    if bm25 is not None and chunks is not None:
+        results = hybrid_search(question, vector_store, bm25, chunks, k=k)
+    else:
+        results = vector_store.similarity_search_with_score(question, k=k)
 
     # 2. Build readable context string with exact page labels
     context_parts = []
     sources = []
-    for doc, distance in results:
+    for doc, score in results:
         page_num = doc.metadata.get("page", "?")
         text = doc.page_content.strip()
         context_parts.append(f"[Page {page_num}]\n{text}")
         sources.append(
             {
                 "page": page_num,
-                "distance": float(distance),
+                "distance": float(score),  # RRF score in Hybrid mode; L2 distance in FAISS-only mode
                 "excerpt": text,
             }
         )
 
     context = "\n\n---\n\n".join(context_parts)
 
-    # 3. Format prompt and invoke local LLM via LangChain
+    # 3. Format prompt and invoke LLM via LangChain
     chain = QA_PROMPT | llm
     response = chain.invoke({"context": context, "question": question})
 

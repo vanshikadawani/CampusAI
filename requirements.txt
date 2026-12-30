@@ -10,3 +10,4 @@ langchain-groq
 faiss-cpu
 sentence-transformers
 pymupdf
+rank-bm25

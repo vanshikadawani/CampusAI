@@ -85,11 +85,11 @@ with st.sidebar:
     )
 
     st.divider()
-    st.subheader("📄 Custom Syllabus (Optional)")
+    st.subheader("📄 Upload Any PDF (Optional)")
     uploaded_pdf = st.file_uploader(
-        "Upload your college syllabus PDF",
+        "Upload any PDF document",
         type=["pdf"],
-        help="Indexed temporarily in memory for side-by-side comparison with the AICTE curriculum.",
+        help="Indexed temporarily in memory. Query it directly or compare it with the AICTE curriculum.",
     )
 
     if uploaded_pdf is not None:
@@ -126,21 +126,26 @@ tab1, tab2, tab3 = st.tabs([
 
 # -------------------- TAB 1: RAG CHATBOT --------------------
 with tab1:
-    st.subheader("Ask Questions from the AICTE Curriculum PDF")
-    st.write("All answers are generated from the document with verified page citations.")
-
     has_upload = "user_index" in st.session_state
+
     if has_upload:
+        st.subheader("Ask Questions or Compare PDFs")
+        st.write("All answers are generated from the selected document(s) with verified page citations.")
         query_mode = st.radio(
             "Query mode:",
             [
                 "Compare Both (AICTE vs Uploaded)",
-                "Uploaded Syllabus Only",
+                "Uploaded PDF Only",
                 "AICTE Curriculum Only",
             ],
             horizontal=True,
         )
     else:
+        st.subheader("Ask Questions from Your Documents")
+        st.info(
+            "No PDF uploaded — answers will be generated **by default from the AICTE Curriculum PDF**. "
+            "Upload any PDF from the sidebar to query it directly or compare it with the AICTE curriculum."
+        )
         query_mode = "AICTE Curriculum Only"
 
     placeholder = (
@@ -168,7 +173,7 @@ with tab1:
                     k=min(top_k, 8),
                     use_hybrid=use_hybrid,
                 )
-            elif query_mode == "Uploaded Syllabus Only":
+            elif query_mode == "Uploaded PDF Only":
                 user_vs, user_bm25, user_chunks = st.session_state["user_index"]
                 result = answer_question(
                     question.strip(),

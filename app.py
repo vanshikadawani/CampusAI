@@ -9,6 +9,8 @@ from rag_pipeline import (
     get_embedding_model,
     build_or_load_vector_store,
     build_bm25_index,
+    build_temp_syllabus_index,
+    compare_syllabi,
     get_llm,
     answer_question,
 )
@@ -35,7 +37,7 @@ def init_vector_store():
         chunks=chunks,
         index_dir="vector_index_exp_b",
         embeddings=embeddings,
-        force_rebuild=True,
+        force_rebuild=False,
     )
     bm25 = build_bm25_index(chunks)
     return vector_store, bm25, chunks
@@ -82,6 +84,34 @@ with st.sidebar:
         index=0,
     )
 
+    st.divider()
+    st.subheader("📄 Custom Syllabus (Optional)")
+    uploaded_pdf = st.file_uploader(
+        "Upload your college syllabus PDF",
+        type=["pdf"],
+        help="Indexed temporarily in memory for side-by-side comparison with the AICTE curriculum.",
+    )
+
+    if uploaded_pdf is not None:
+        file_id = f"{uploaded_pdf.name}_{uploaded_pdf.size}"
+        if st.session_state.get("uploaded_file_id") != file_id:
+            with st.spinner("Indexing your uploaded PDF..."):
+                emb = get_embedding_model()
+                u_vs, u_bm25, u_chunks = build_temp_syllabus_index(
+                    uploaded_pdf.getvalue(),
+                    embeddings=emb,
+                    chunk_size=1500,
+                    chunk_overlap=250,
+                )
+                st.session_state["uploaded_file_id"] = file_id
+                st.session_state["user_index"] = (u_vs, u_bm25, u_chunks)
+                st.session_state["user_pdf_name"] = uploaded_pdf.name
+        st.success(f"Loaded: `{uploaded_pdf.name}`")
+    else:
+        st.session_state.pop("uploaded_file_id", None)
+        st.session_state.pop("user_index", None)
+        st.session_state.pop("user_pdf_name", None)
+
     st.caption("Powered by LangChain, FAISS, MiniLM, and Ollama (`qwen2.5:3b`) / Groq (`openai/gpt-oss-120b`)")
 
 
@@ -99,43 +129,105 @@ with tab1:
     st.subheader("Ask Questions from the AICTE Curriculum PDF")
     st.write("All answers are generated from the document with verified page citations.")
 
-    question = st.text_input(
-        "Enter your question:",
-        placeholder="e.g., How many total credits are proposed for B.Tech AI and Data Science?",
+    has_upload = "user_index" in st.session_state
+    if has_upload:
+        query_mode = st.radio(
+            "Query mode:",
+            [
+                "Compare Both (AICTE vs Uploaded)",
+                "Uploaded Syllabus Only",
+                "AICTE Curriculum Only",
+            ],
+            horizontal=True,
+        )
+    else:
+        query_mode = "AICTE Curriculum Only"
+
+    placeholder = (
+        "e.g., Which core AI subjects from the AICTE model are missing in my syllabus?"
+        if query_mode == "Compare Both (AICTE vs Uploaded)"
+        else "e.g., How many total credits are proposed for B.Tech AI and Data Science?"
     )
+    question = st.text_input("Enter your question:", placeholder=placeholder)
 
     if st.button("Get Answer", type="primary") and question.strip():
-        with st.spinner("Searching document and generating answer..."):
-            vector_store, bm25, chunks = init_vector_store()
+        use_hybrid = "Hybrid" in retrieval_mode
+        score_label = "RRF score" if use_hybrid else "distance"
+
+        with st.spinner("Searching document(s) and generating answer..."):
             llm = load_llm(backend, groq_key)
-            if "Hybrid" in retrieval_mode:
+
+            if query_mode == "Compare Both (AICTE vs Uploaded)":
+                aicte_vs, aicte_bm25, aicte_chunks = init_vector_store()
+                user_vs, user_bm25, user_chunks = st.session_state["user_index"]
+                result = compare_syllabi(
+                    question.strip(),
+                    aicte_vs, aicte_bm25, aicte_chunks,
+                    user_vs, user_bm25, user_chunks,
+                    llm,
+                    k=min(top_k, 8),
+                    use_hybrid=use_hybrid,
+                )
+            elif query_mode == "Uploaded Syllabus Only":
+                user_vs, user_bm25, user_chunks = st.session_state["user_index"]
                 result = answer_question(
-                    question.strip(), vector_store, llm,
-                    k=top_k, bm25=bm25, chunks=chunks,
+                    question.strip(),
+                    user_vs,
+                    llm,
+                    k=top_k,
+                    bm25=user_bm25 if use_hybrid else None,
+                    chunks=user_chunks if use_hybrid else None,
                 )
             else:
+                aicte_vs, aicte_bm25, aicte_chunks = init_vector_store()
                 result = answer_question(
-                    question.strip(), vector_store, llm, k=top_k,
+                    question.strip(),
+                    aicte_vs,
+                    llm,
+                    k=top_k,
+                    bm25=aicte_bm25 if use_hybrid else None,
+                    chunks=aicte_chunks if use_hybrid else None,
                 )
 
-        answer = result["answer"]
-        refused = "cannot find this information" in answer.lower()
-
         st.markdown("### Answer")
-        if refused:
-            st.warning(answer)
+        if query_mode == "Compare Both (AICTE vs Uploaded)":
+            st.success(result["answer"])
+            st.markdown(
+                f"**AICTE Pages:** `{result['aicte_pages']}` &nbsp;|&nbsp; "
+                f"**{st.session_state['user_pdf_name']} Pages:** `{result['user_pages']}`"
+            )
+            c1, c2 = st.columns(2)
+            with c1:
+                with st.expander("View AICTE PDF Sources"):
+                    for i, src in enumerate(result["aicte_sources"], start=1):
+                        st.markdown(
+                            f"**Source {i} — Page {src['page']}** ({score_label}: `{src['distance']:.4f}`)"
+                        )
+                        st.text(src["excerpt"][:500])
+                        st.divider()
+            with c2:
+                with st.expander(f"View {st.session_state['user_pdf_name']} Sources"):
+                    for i, src in enumerate(result["user_sources"], start=1):
+                        st.markdown(
+                            f"**Source {i} — Page {src['page']}** ({score_label}: `{src['distance']:.4f}`)"
+                        )
+                        st.text(src["excerpt"][:500])
+                        st.divider()
         else:
-            st.success(answer)
-            st.markdown(f"**Cited Pages:** `{result['cited_pages']}`")
-
-            score_label = "RRF score" if "Hybrid" in retrieval_mode else "distance"
-            with st.expander("View Retrieved PDF Sources"):
-                for i, src in enumerate(result["sources"], start=1):
-                    st.markdown(
-                        f"**Source {i} — Page {src['page']}** ({score_label}: `{src['distance']:.4f}`)"
-                    )
-                    st.text(src["excerpt"][:600])
-                    st.divider()
+            answer = result["answer"]
+            refused = "cannot find this information" in answer.lower()
+            if refused:
+                st.warning(answer)
+            else:
+                st.success(answer)
+                st.markdown(f"**Cited Pages:** `{result['cited_pages']}`")
+                with st.expander("View Retrieved PDF Sources"):
+                    for i, src in enumerate(result["sources"], start=1):
+                        st.markdown(
+                            f"**Source {i} — Page {src['page']}** ({score_label}: `{src['distance']:.4f}`)"
+                        )
+                        st.text(src["excerpt"][:600])
+                        st.divider()
 
 # -------------------- TAB 2: EVALUATION --------------------
 with tab2:

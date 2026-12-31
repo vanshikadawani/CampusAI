@@ -1,4 +1,5 @@
 import os
+import tempfile
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -210,6 +211,97 @@ def answer_question(question, vector_store, llm, k=4, bm25=None, chunks=None):
         "sources": sources,
     }
 
+#to upload pdf
+def build_temp_syllabus_index(pdf_bytes: bytes, embeddings, chunk_size: int = 1500, chunk_overlap: int = 250):
+    """Build an in-memory FAISS + BM25 index from uploaded PDF bytes without modifying disk indexes."""
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+        tmp.write(pdf_bytes)
+        tmp_path = tmp.name
+
+    try:
+        loader = PyMuPDFLoader(tmp_path)
+        docs = loader.load()
+        # Normalize to 1-indexed page numbers to match your AICTE citations
+        for d in docs:
+            d.metadata["page"] = d.metadata.get("page", 0) + 1
+
+        splitter = RecursiveCharacterTextSplitter(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+            separators=["\n\n", "\n", " ", ""]
+        )
+        chunks = splitter.split_documents(docs)
+        if not chunks:
+            raise ValueError("No readable text found in the uploaded PDF.")
+
+        temp_vs = FAISS.from_documents(chunks, embeddings)
+        temp_bm25 = build_bm25_index(chunks)
+        return temp_vs, temp_bm25, chunks
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+COMPARE_PROMPT = ChatPromptTemplate.from_template(
+    """You are an academic curriculum comparison assistant.
+Compare the two syllabus excerpts below to answer the user's question strictly from the provided text.
+Clearly distinguish what is in the **AICTE Model Curriculum** vs the **Uploaded Syllabus**.
+If something is not present in one or both documents, say so plainly.
+
+=== AICTE MODEL CURRICULUM ===
+{aicte_context}
+
+=== UPLOADED SYLLABUS ===
+{user_context}
+
+Question: {question}
+
+Provide a clear, structured answer (use a compact table or bullet list when listing gaps or overlapping courses)."""
+)
+
+
+def compare_syllabi(
+    question: str,
+    aicte_vs, aicte_bm25, aicte_chunks,
+    user_vs, user_bm25, user_chunks,
+    llm,
+    k: int = 6,
+    use_hybrid: bool = True,
+):
+    """Retrieve from both AICTE and uploaded syllabus PDFs and generate a side-by-side comparison."""
+    if use_hybrid:
+        aicte_hits = hybrid_search(question, aicte_vs, aicte_bm25, aicte_chunks, k=k)
+        user_hits = hybrid_search(question, user_vs, user_bm25, user_chunks, k=k)
+    else:
+        aicte_hits = aicte_vs.similarity_search_with_score(question, k=k)
+        user_hits = user_vs.similarity_search_with_score(question, k=k)
+
+    def _format_hits(hits, label):
+        parts, sources = [], []
+        for doc, score in hits:
+            page = doc.metadata.get("page", "?")
+            text = doc.page_content.strip()
+            parts.append(f"[{label} — Page {page}]\n{text}")
+            sources.append({"page": page, "distance": float(score), "excerpt": text})
+        return "\n\n---\n\n".join(parts), sources
+
+    aicte_context, aicte_sources = _format_hits(aicte_hits, "AICTE")
+    user_context, user_sources = _format_hits(user_hits, "Uploaded")
+
+    chain = COMPARE_PROMPT | llm
+    response = chain.invoke({
+        "aicte_context": aicte_context,
+        "user_context": user_context,
+        "question": question,
+    })
+
+    return {
+        "answer": response.content.strip(),
+        "aicte_pages": sorted({s["page"] for s in aicte_sources}),
+        "user_pages": sorted({s["page"] for s in user_sources}),
+        "aicte_sources": aicte_sources,
+        "user_sources": user_sources,
+    }
 
 if __name__ == "__main__":
     embeddings = get_embedding_model()
